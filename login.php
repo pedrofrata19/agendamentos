@@ -8,6 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/flyonui@1.3.0/flyonui.js"></script>
   <link rel="stylesheet" href="assets/css/style.css">
+  <script src="assets/js/app.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo principal</a>
@@ -41,11 +42,17 @@
         <form action="#" method="post" novalidate id="form-login">
           <div class="form-control w-full mb-4">
             <label for="email" class="label"><span class="label-text font-medium text-gray-700">E-mail ou usuário <span class="text-red-600">*</span></span></label>
-            <input type="text" id="email" name="email" class="input input-bordered w-full bg-white text-gray-900" autocomplete="username" required />
+            <input type="text" id="email" name="email" class="input input-bordered w-full bg-white text-gray-900" autocomplete="username" required aria-describedby="help-email" />
+            <div class="label hidden" id="help-email" aria-live="polite"><span class="label-text-alt text-red-600" id="err-email"></span></div>
           </div>
           <div class="form-control w-full mb-6">
             <label for="senha" class="label"><span class="label-text font-medium text-gray-700">Senha <span class="text-red-600">*</span></span></label>
-            <input type="password" id="senha" name="senha" class="input input-bordered w-full bg-white text-gray-900" autocomplete="current-password" required />
+            <input type="password" id="senha" name="senha" class="input input-bordered w-full bg-white text-gray-900" autocomplete="current-password" required aria-describedby="help-senha" />
+            <div class="label hidden" id="help-senha" aria-live="polite"><span class="label-text-alt text-red-600" id="err-senha"></span></div>
+            <label class="label cursor-pointer justify-start gap-2 mt-1 mb-0">
+              <input type="checkbox" class="checkbox checkbox-sm" data-mostrar-senha="senha" aria-controls="senha" />
+              <span class="label-text-alt text-gray-600">Mostrar senha</span>
+            </label>
           </div>
           <button type="submit" class="btn btn-primary w-full text-white">Entrar</button>
         </form>
@@ -58,16 +65,31 @@
         (function() {
           var form = document.getElementById('form-login');
           if (!form) return;
+          var erro = document.getElementById('login-erro');
+
           form.addEventListener('submit', function(e) {
             e.preventDefault();
+
+            // Valida os campos antes de simular a autenticação.
+            var valido = window.HotelReserva
+              ? window.HotelReserva.validarFormulario(form)
+              : form.checkValidity();
+            if (!valido) return;
+
             var user = (document.getElementById('email').value || '').trim().toLowerCase();
             var pass = document.getElementById('senha').value || '';
-            var erro = document.getElementById('login-erro');
+            if (erro) erro.classList.add('hidden');
+
             if (user === 'admin' && pass === 'admin123') {
               window.location.href = 'admin/index.php';
               return;
             }
             if (erro) erro.classList.remove('hidden');
+          });
+
+          // Ao corrigir um campo, esconde o erro geral de autenticação.
+          form.addEventListener('input', function() {
+            if (erro) erro.classList.add('hidden');
           });
         })();
       </script>
