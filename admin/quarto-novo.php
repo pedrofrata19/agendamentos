@@ -6,6 +6,45 @@ require_once __DIR__ . '/../includes/auth.php';
 
 exigir_admin('../login.php');
 
+$dados = [
+    'nome' => '',
+    'descricao' => '',
+    'capacidade' => 2,
+    'preco' => '',
+    'quantidade' => 1,
+    'ativo' => 1,
+];
+$erros = [];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $resultado = validar_dados_quarto($_POST);
+    $dados = $resultado['dados'];
+    $erros = $resultado['erros'];
+
+    if (!$erros) {
+        try {
+            $stmt = $pdo->prepare(
+                'INSERT INTO quartos (nome, descricao, capacidade, preco, quantidade, ativo)
+                 VALUES (:nome, :descricao, :capacidade, :preco, :quantidade, :ativo)'
+            );
+            $stmt->execute([
+                'nome' => $dados['nome'],
+                'descricao' => $dados['descricao'] !== '' ? $dados['descricao'] : null,
+                'capacidade' => $dados['capacidade'],
+                'preco' => $dados['preco'],
+                'quantidade' => $dados['quantidade'],
+                'ativo' => $dados['ativo'],
+            ]);
+
+            definir_flash('sucesso', 'Quarto cadastrado com sucesso.');
+            redirecionar('quartos.php');
+        } catch (PDOException $erro) {
+            error_log('Erro ao cadastrar quarto: ' . $erro->getMessage());
+            $erros['geral'] = 'Não foi possível cadastrar o quarto. Tente novamente.';
+        }
+    }
+}
+
 $usuario = usuario_atual();
 $flash = obter_flash();
 ?>
@@ -41,37 +80,54 @@ $flash = obter_flash();
       <a href="quartos.php" class="text-blue-600 hover:underline text-sm mb-4 inline-block">&larr; Voltar para quartos</a>
       <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-6 md:p-8">
         <h1 class="text-2xl font-bold text-gray-900 mb-2">Novo quarto</h1>
-        <p class="text-gray-600 mb-6">Preencha os dados do quarto. (Visual apenas — sem salvamento.)</p>
-        <form action="quartos.php" method="get" novalidate>
+        <p class="text-gray-600 mb-6">Preencha os dados do quarto. Ele ficará imediatamente visível na busca quando estiver ativo.</p>
+
+        <?php if ($flash): ?>
+          <div class="alert alert-<?= $flash['tipo'] === 'sucesso' ? 'success' : 'error' ?> mb-6" role="status">
+            <span class="text-sm"><?= e($flash['mensagem']) ?></span>
+          </div>
+        <?php endif; ?>
+
+        <?php if ($erros): ?>
+          <div class="alert alert-error mb-6" role="alert">
+            <ul class="list-disc list-inside text-sm space-y-1">
+              <?php foreach ($erros as $mensagem): ?>
+                <li><?= e($mensagem) ?></li>
+              <?php endforeach; ?>
+            </ul>
+          </div>
+        <?php endif; ?>
+
+        <form action="quarto-novo.php" method="post" novalidate>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
             <div class="form-control w-full md:col-span-2">
               <label for="nome" class="label"><span class="label-text font-medium text-gray-700">Nome do quarto <span class="text-red-600">*</span></span></label>
-              <input type="text" id="nome" name="nome" class="input input-bordered w-full bg-white text-gray-900" placeholder="Ex.: Quarto Deluxe" required />
+              <input type="text" id="nome" name="nome" class="input input-bordered w-full bg-white text-gray-900<?= isset($erros['nome']) ? ' input-error' : '' ?>" placeholder="Ex.: Quarto Deluxe" maxlength="100" required value="<?= e($dados['nome']) ?>"<?= isset($erros['nome']) ? ' aria-invalid="true"' : '' ?> />
+              <label class="<?= isset($erros['nome']) ? 'label' : 'label hidden' ?>"><span class="label-text-alt text-red-600"><?= e($erros['nome'] ?? '') ?></span></label>
             </div>
             <div class="form-control w-full md:col-span-2">
               <label for="descricao" class="label"><span class="label-text font-medium text-gray-700">Descrição</span></label>
-              <textarea id="descricao" name="descricao" class="textarea textarea-bordered w-full bg-white text-gray-900" rows="3" placeholder="Breve descrição do quarto, comodidades, etc."></textarea>
+              <textarea id="descricao" name="descricao" class="textarea textarea-bordered w-full bg-white text-gray-900<?= isset($erros['descricao']) ? ' textarea-error' : '' ?>" rows="3" placeholder="Breve descrição do quarto, comodidades, etc."><?= e($dados['descricao']) ?></textarea>
+              <label class="<?= isset($erros['descricao']) ? 'label' : 'label hidden' ?>"><span class="label-text-alt text-red-600"><?= e($erros['descricao'] ?? '') ?></span></label>
             </div>
             <div class="form-control w-full">
               <label for="capacidade" class="label"><span class="label-text font-medium text-gray-700">Capacidade (hóspedes) <span class="text-red-600">*</span></span></label>
-              <input type="number" id="capacidade" name="capacidade" class="input input-bordered w-full bg-white text-gray-900" min="1" value="2" required />
+              <input type="number" id="capacidade" name="capacidade" class="input input-bordered w-full bg-white text-gray-900<?= isset($erros['capacidade']) ? ' input-error' : '' ?>" min="1" required value="<?= (int) $dados['capacidade'] ?>"<?= isset($erros['capacidade']) ? ' aria-invalid="true"' : '' ?> />
+              <label class="<?= isset($erros['capacidade']) ? 'label' : 'label hidden' ?>"><span class="label-text-alt text-red-600"><?= e($erros['capacidade'] ?? '') ?></span></label>
             </div>
             <div class="form-control w-full">
               <label for="preco" class="label"><span class="label-text font-medium text-gray-700">Preço por noite (R$) <span class="text-red-600">*</span></span></label>
-              <input type="number" id="preco" name="preco" class="input input-bordered w-full bg-white text-gray-900" min="0" step="0.01" placeholder="200.00" required />
+              <input type="number" id="preco" name="preco" class="input input-bordered w-full bg-white text-gray-900<?= isset($erros['preco']) ? ' input-error' : '' ?>" min="0.01" step="0.01" placeholder="200.00" required value="<?= e($dados['preco']) ?>"<?= isset($erros['preco']) ? ' aria-invalid="true"' : '' ?> />
+              <label class="<?= isset($erros['preco']) ? 'label' : 'label hidden' ?>"><span class="label-text-alt text-red-600"><?= e($erros['preco'] ?? '') ?></span></label>
             </div>
             <div class="form-control w-full">
               <label for="quantidade" class="label"><span class="label-text font-medium text-gray-700">Quantidade de unidades <span class="text-red-600">*</span></span></label>
-              <input type="number" id="quantidade" name="quantidade" class="input input-bordered w-full bg-white text-gray-900" min="1" value="1" required />
-            </div>
-            <div class="form-control w-full">
-              <label for="imagem" class="label"><span class="label-text font-medium text-gray-700">Imagem do quarto</span></label>
-              <input type="file" id="imagem" name="imagem" class="file-input file-input-bordered w-full bg-white" accept="image/*" />
-              <label class="label"><span class="label-text-alt text-gray-500">JPG, PNG ou WebP (visual apenas).</span></label>
+              <input type="number" id="quantidade" name="quantidade" class="input input-bordered w-full bg-white text-gray-900<?= isset($erros['quantidade']) ? ' input-error' : '' ?>" min="1" required value="<?= (int) $dados['quantidade'] ?>"<?= isset($erros['quantidade']) ? ' aria-invalid="true"' : '' ?> />
+              <label class="<?= isset($erros['quantidade']) ? 'label' : 'label hidden' ?>"><span class="label-text-alt text-red-600"><?= e($erros['quantidade'] ?? '') ?></span></label>
             </div>
             <div class="form-control w-full md:col-span-2">
               <label class="label cursor-pointer justify-start gap-3">
-                <input type="checkbox" name="ativo" class="checkbox checkbox-primary" checked />
+                <input type="checkbox" name="ativo" value="1" class="checkbox checkbox-primary"<?= !empty($dados['ativo']) ? ' checked' : '' ?> />
                 <span class="label-text font-medium text-gray-700">Quarto ativo (disponível para reserva)</span>
               </label>
             </div>

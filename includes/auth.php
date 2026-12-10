@@ -112,3 +112,18 @@ function exigir_admin(string $urlLogin = 'login.php'): void
         redirecionar(defined('APP_URL') ? APP_URL . '/index.php' : 'index.php');
     }
 }
+
+/**
+ * Exige usuário autenticado com perfil viajante (quem faz reservas).
+ * Administradores são enviados ao painel.
+ */
+function exigir_viajante(string $urlLogin = 'login.php'): void
+{
+    exigir_login($urlLogin);
+
+    $usuario = usuario_atual();
+    if (($usuario['perfil'] ?? '') !== 'viajante') {
+        definir_flash('erro', 'Apenas viajantes podem fazer reservas.');
+        redirecionar(defined('APP_URL') ? APP_URL . '/admin/index.php' : 'admin/index.php');
+    }
+}

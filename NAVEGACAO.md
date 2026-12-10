@@ -13,6 +13,7 @@ Documento de navegação do MVP. Baseado em `PRODUCT.md` e `PLANO.md`.
 | T05 | Minhas reservas | `minhas-reservas.php` | Viajante | Requer sessão (perfil viajante) |
 | T06 | Painel do administrador | `admin/index.php` | Admin | Requer sessão (perfil admin) |
 | T07 | Administração de quartos | `admin/quartos.php` | Admin | Requer sessão (perfil admin) |
+| T07.1 | Cadastro/edição de quarto | `admin/quarto-novo.php`, `admin/quarto-editar.php` | Admin | Requer sessão (perfil admin) |
 | T08 | Administração de reservas | `admin/reservas.php` | Admin | Requer sessão (perfil admin) |
 
 **Ação global (sem tela dedicada):** `logout.php` encerra a sessão e redireciona para `index.php` (ou `login.php`).

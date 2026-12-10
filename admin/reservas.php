@@ -6,8 +6,32 @@ require_once __DIR__ . '/../includes/auth.php';
 
 exigir_admin('../login.php');
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['acao'] ?? '') === 'cancelar') {
+    $reservaId = (int) ($_POST['reserva_id'] ?? 0);
+    $motivo = trim((string) ($_POST['motivo'] ?? ''));
+
+    $resultado = cancelar_reserva($pdo, $reservaId, 0, true, $motivo);
+
+    definir_flash(
+        $resultado['ok'] ? 'sucesso' : 'erro',
+        $resultado['ok'] ? 'Reserva cancelada com sucesso.' : (string) $resultado['erro']
+    );
+    redirecionar('reservas.php');
+}
+
 $usuario = usuario_atual();
 $flash = obter_flash();
+
+$reservas = $pdo->query(
+    'SELECT r.*,
+            u.nome AS usuario_nome,
+            u.email AS usuario_email,
+            q.nome AS quarto_nome
+       FROM reservas r
+      INNER JOIN usuarios u ON u.id = r.usuario_id
+      INNER JOIN quartos q ON q.id = r.quarto_id
+      ORDER BY r.checkin DESC, r.id DESC'
+)->fetchAll();
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -38,57 +62,68 @@ $flash = obter_flash();
   </header>
   <main id="conteudo-principal" class="container-hr">
     <h1 class="text-2xl md:text-3xl font-bold text-gray-900 mb-6">Administração de reservas</h1>
-    <div class="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="table">
-          <thead>
-            <tr class="bg-gray-50">
-              <th class="text-gray-700">Viajante</th>
-              <th class="text-gray-700">Quarto</th>
-              <th class="text-gray-700">Período</th>
-              <th class="text-gray-700">Valor</th>
-              <th class="text-gray-700">Status</th>
-              <th class="text-gray-700">Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>
-                <div class="font-medium text-gray-900">Maria Silva</div>
-                <div class="text-sm text-gray-500">maria@exemplo.com</div>
-              </td>
-              <td>Quarto Deluxe</td>
-              <td>10/08/2026 – 12/08/2026</td>
-              <td>R$ 560,00</td>
-              <td><span class="badge badge-success text-white">Confirmada</span></td>
-              <td><button type="button" class="btn btn-xs btn-outline btn-error" onclick="alert('Protótipo: confirmar cancelamento.');">Cancelar</button></td>
-            </tr>
-            <tr>
-              <td>
-                <div class="font-medium text-gray-900">João Santos</div>
-                <div class="text-sm text-gray-500">joao@exemplo.com</div>
-              </td>
-              <td>Quarto Standard</td>
-              <td>15/08/2026 – 17/08/2026</td>
-              <td>R$ 400,00</td>
-              <td><span class="badge badge-success text-white">Confirmada</span></td>
-              <td><button type="button" class="btn btn-xs btn-outline btn-error" onclick="alert('Protótipo: confirmar cancelamento.');">Cancelar</button></td>
-            </tr>
-            <tr class="opacity-70">
-              <td>
-                <div class="font-medium text-gray-900">Ana Costa</div>
-                <div class="text-sm text-gray-500">ana@exemplo.com</div>
-              </td>
-              <td>Suíte Família</td>
-              <td>01/07/2026 – 05/07/2026</td>
-              <td>R$ 1.400,00</td>
-              <td><span class="badge bg-gray-500 text-white border-gray-500">Cancelada</span></td>
-              <td><span class="text-sm text-gray-400">—</span></td>
-            </tr>
-          </tbody>
-        </table>
+
+    <?php if ($flash): ?>
+      <div class="alert alert-<?= $flash['tipo'] === 'sucesso' ? 'success' : 'error' ?> mb-6" role="status">
+        <span><?= e($flash['mensagem']) ?></span>
       </div>
-    </div>
+    <?php endif; ?>
+
+    <?php if (!$reservas): ?>
+      <div class="alert alert-info" role="status">
+        <span>Nenhuma reserva cadastrada até o momento.</span>
+      </div>
+    <?php else: ?>
+      <div class="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="table">
+            <thead>
+              <tr class="bg-gray-50">
+                <th class="text-gray-700">Viajante</th>
+                <th class="text-gray-700">Quarto</th>
+                <th class="text-gray-700">Período</th>
+                <th class="text-gray-700">Valor</th>
+                <th class="text-gray-700">Status</th>
+                <th class="text-gray-700">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php foreach ($reservas as $reserva): ?>
+                <?php
+                  $situacao = situacao_reserva($reserva);
+                  $noites = calcular_noites((string) $reserva['checkin'], (string) $reserva['checkout']);
+                  $cancelada = $reserva['status'] === 'cancelada';
+                ?>
+                <tr<?= $cancelada ? ' class="opacity-70"' : '' ?>>
+                  <td>
+                    <div class="font-medium text-gray-900"><?= e($reserva['usuario_nome']) ?></div>
+                    <div class="text-sm text-gray-500"><?= e($reserva['usuario_email']) ?></div>
+                  </td>
+                  <td><?= e($reserva['quarto_nome']) ?></td>
+                  <td>
+                    <div><?= e(formatar_data($reserva['checkin'])) ?> – <?= e(formatar_data($reserva['checkout'])) ?></div>
+                    <div class="text-sm text-gray-500"><?= $noites ?> <?= $noites === 1 ? 'noite' : 'noites' ?> • <?= (int) $reserva['hospedes'] ?> <?= (int) $reserva['hospedes'] === 1 ? 'hóspede' : 'hóspedes' ?></div>
+                  </td>
+                  <td><?= e(formatar_moeda($reserva['valor_total'])) ?></td>
+                  <td><span class="<?= e($situacao['classe']) ?>"><?= e($situacao['rotulo']) ?></span></td>
+                  <td>
+                    <?php if (pode_cancelar_admin($reserva)): ?>
+                      <form action="reservas.php" method="post" class="inline" onsubmit="return confirm('Cancelar esta reserva?');">
+                        <input type="hidden" name="acao" value="cancelar" />
+                        <input type="hidden" name="reserva_id" value="<?= (int) $reserva['id'] ?>" />
+                        <button type="submit" class="btn btn-xs btn-outline btn-error">Cancelar</button>
+                      </form>
+                    <?php else: ?>
+                      <span class="text-sm text-gray-400">—</span>
+                    <?php endif; ?>
+                  </td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <?php endif; ?>
   </main>
   <footer class="mt-10 border-t border-gray-200 bg-white">
     <div class="container-hr py-6 text-center text-sm text-gray-500"><p>&copy; 2026 HotelReserva. Todos os direitos reservados.</p></div>

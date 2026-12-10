@@ -84,6 +84,52 @@
     return '';
   }
 
+  // Data de hoje no formato YYYY-MM-DD, usando o fuso local.
+  function hojeISO() {
+    var hoje = new Date();
+    var mes = String(hoje.getMonth() + 1).padStart(2, '0');
+    var dia = String(hoje.getDate()).padStart(2, '0');
+
+    return hoje.getFullYear() + '-' + mes + '-' + dia;
+  }
+
+  function validarCheckinBusca(campo) {
+    if (!preenchido(campo)) {
+      return 'Informe a data de check-in.';
+    }
+    if (campo.value < hojeISO()) {
+      return 'O check-in não pode ser no passado.';
+    }
+
+    return '';
+  }
+
+  function validarCheckoutBusca(campo, form) {
+    if (!preenchido(campo)) {
+      return 'Informe a data de check-out.';
+    }
+
+    var checkin = form.elements['checkin'];
+    if (checkin && checkin.value && campo.value <= checkin.value) {
+      return 'O check-out deve ser depois do check-in.';
+    }
+
+    return '';
+  }
+
+  function validarHospedesBusca(campo) {
+    if (!preenchido(campo)) {
+      return 'Informe o número de hóspedes.';
+    }
+
+    var valor = parseInt(campo.value, 10);
+    if (isNaN(valor) || valor < 1) {
+      return 'Informe ao menos 1 hóspede.';
+    }
+
+    return '';
+  }
+
   // Valida um único campo e atualiza a mensagem de erro logo abaixo dele.
   function validarCampo(campo, form) {
     var config = formularios[form.id];
@@ -176,6 +222,15 @@
   };
 
   function iniciar() {
+    var busca = document.getElementById('form-busca');
+    if (busca) {
+      configurarFormulario(busca, {
+        checkin: validarCheckinBusca,
+        checkout: validarCheckoutBusca,
+        hospedes: validarHospedesBusca
+      });
+    }
+
     var login = document.getElementById('form-login');
     if (login) {
       configurarFormulario(login, {

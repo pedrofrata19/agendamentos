@@ -7,7 +7,35 @@ require_once __DIR__ . '/includes/auth.php';
 exigir_login();
 
 $usuario = usuario_atual();
+
+if (($usuario['perfil'] ?? '') === 'admin') {
+    redirecionar('admin/reservas.php');
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['acao'] ?? '') === 'cancelar') {
+    $reservaId = (int) ($_POST['reserva_id'] ?? 0);
+    $motivo = trim((string) ($_POST['motivo'] ?? ''));
+
+    $resultado = cancelar_reserva($pdo, $reservaId, (int) $usuario['id'], false, $motivo);
+
+    definir_flash(
+        $resultado['ok'] ? 'sucesso' : 'erro',
+        $resultado['ok'] ? 'Reserva cancelada com sucesso.' : (string) $resultado['erro']
+    );
+    redirecionar('minhas-reservas.php');
+}
+
 $flash = obter_flash();
+
+$stmt = $pdo->prepare(
+    'SELECT r.*, q.nome AS quarto_nome, q.descricao AS quarto_descricao
+       FROM reservas r
+      INNER JOIN quartos q ON q.id = r.quarto_id
+      WHERE r.usuario_id = :usuario_id
+      ORDER BY r.checkin DESC, r.id DESC'
+);
+$stmt->execute(['usuario_id' => (int) $usuario['id']]);
+$reservas = $stmt->fetchAll();
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -55,35 +83,63 @@ $flash = obter_flash();
       </div>
       <a href="index.php" class="btn btn-primary text-white w-full sm:w-auto">Nova busca</a>
     </div>
-    <div class="space-y-4">
-      <article class="bg-white rounded-lg border border-gray-200 shadow-sm p-4 md:p-6">
-        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-          <div>
-            <div class="flex items-center gap-2 flex-wrap mb-2">
-              <h2 class="text-lg font-semibold text-gray-900">Quarto Deluxe</h2>
-              <span class="badge badge-success text-white">Confirmada</span>
+
+    <?php if ($flash): ?>
+      <div class="alert alert-<?= $flash['tipo'] === 'sucesso' ? 'success' : 'error' ?> mb-6" role="status">
+        <span><?= e($flash['mensagem']) ?></span>
+      </div>
+    <?php endif; ?>
+
+    <?php if (!$reservas): ?>
+      <div class="alert alert-info" role="status">
+        <span>Você ainda não tem reservas. <a href="index.php" class="link link-primary">Buscar quartos</a>.</span>
+      </div>
+    <?php else: ?>
+      <div class="space-y-4">
+        <?php foreach ($reservas as $reserva): ?>
+          <?php
+            $situacao = situacao_reserva($reserva);
+            $noites = calcular_noites((string) $reserva['checkin'], (string) $reserva['checkout']);
+            $cancelada = $reserva['status'] === 'cancelada';
+          ?>
+          <article class="bg-white rounded-lg border border-gray-200 shadow-sm p-4 md:p-6<?= $cancelada ? ' opacity-75' : '' ?>">
+            <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap mb-2">
+                  <h2 class="text-lg font-semibold text-gray-900"><?= e($reserva['quarto_nome']) ?></h2>
+                  <span class="<?= e($situacao['classe']) ?>"><?= e($situacao['rotulo']) ?></span>
+                  <span class="text-xs text-gray-500">Reserva #<?= (int) $reserva['id'] ?></span>
+                </div>
+                <p class="text-sm text-gray-600">
+                  <?= e(formatar_data($reserva['checkin'])) ?> a <?= e(formatar_data($reserva['checkout'])) ?>
+                  (<?= $noites ?> <?= $noites === 1 ? 'noite' : 'noites' ?>)
+                  • <?= (int) $reserva['hospedes'] ?> <?= (int) $reserva['hospedes'] === 1 ? 'hóspede' : 'hóspedes' ?>
+                </p>
+                <p class="text-lg font-bold text-gray-900 mt-2"><?= e(formatar_moeda($reserva['valor_total'])) ?></p>
+                <p class="text-sm text-gray-500"><?= e(formatar_moeda($reserva['preco_noite'])) ?> por noite</p>
+                <?php if ($cancelada): ?>
+                  <p class="text-sm text-gray-500 mt-2">
+                    Cancelada em <?= e(!empty($reserva['cancelada_em']) ? date('d/m/Y H:i', strtotime((string) $reserva['cancelada_em'])) : '—') ?>
+                    <?php if (!empty($reserva['motivo_cancelamento'])): ?>
+                      — motivo: <?= e($reserva['motivo_cancelamento']) ?>
+                    <?php endif; ?>
+                  </p>
+                <?php endif; ?>
+              </div>
+              <?php if (pode_cancelar_cliente($reserva)): ?>
+                <div class="flex-shrink-0">
+                  <form action="minhas-reservas.php" method="post" onsubmit="return confirm('Deseja cancelar esta reserva?');">
+                    <input type="hidden" name="acao" value="cancelar" />
+                    <input type="hidden" name="reserva_id" value="<?= (int) $reserva['id'] ?>" />
+                    <button type="submit" class="btn btn-outline btn-error btn-sm w-full md:w-auto">Cancelar reserva</button>
+                  </form>
+                </div>
+              <?php endif; ?>
             </div>
-            <p class="text-sm text-gray-600">10/08/2026 a 12/08/2026 (2 noites) • 2 hóspedes</p>
-            <p class="text-lg font-bold text-gray-900 mt-2">R$ 560,00</p>
-          </div>
-          <div class="flex-shrink-0">
-            <button type="button" class="btn btn-outline btn-error btn-sm w-full md:w-auto" onclick="alert('Protótipo: confirmação de cancelamento.');">Cancelar reserva</button>
-          </div>
-        </div>
-      </article>
-      <article class="bg-white rounded-lg border border-gray-200 shadow-sm p-4 md:p-6 opacity-75">
-        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-          <div>
-            <div class="flex items-center gap-2 flex-wrap mb-2">
-              <h2 class="text-lg font-semibold text-gray-900">Quarto Standard</h2>
-              <span class="badge bg-gray-500 text-white border-gray-500">Cancelada</span>
-            </div>
-            <p class="text-sm text-gray-600">01/07/2026 a 03/07/2026 (2 noites) • 1 hóspede</p>
-            <p class="text-lg font-bold text-gray-900 mt-2">R$ 400,00</p>
-          </div>
-        </div>
-      </article>
-    </div>
+          </article>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
   </main>
   <footer class="mt-10 border-t border-gray-200 bg-white">
     <div class="container-hr py-6 text-center text-sm text-gray-500"><p>&copy; 2026 HotelReserva. Todos os direitos reservados.</p></div>

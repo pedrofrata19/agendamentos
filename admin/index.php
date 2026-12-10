@@ -8,6 +8,11 @@ exigir_admin('../login.php');
 
 $usuario = usuario_atual();
 $flash = obter_flash();
+
+$quartosAtivos = (int) $pdo->query('SELECT COUNT(*) FROM quartos WHERE ativo = 1')->fetchColumn();
+$quartosInativos = (int) $pdo->query('SELECT COUNT(*) FROM quartos WHERE ativo = 0')->fetchColumn();
+$reservasConfirmadas = (int) $pdo->query("SELECT COUNT(*) FROM reservas WHERE status = 'confirmada'")->fetchColumn();
+$reservasEmAberto = (int) $pdo->query("SELECT COUNT(*) FROM reservas WHERE status = 'confirmada' AND checkout >= CURDATE()")->fetchColumn();
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -51,6 +56,32 @@ $flash = obter_flash();
   <main id="conteudo-principal" class="container-hr">
     <h1 class="text-2xl md:text-3xl font-bold text-gray-900 mb-2">Painel do administrador</h1>
     <p class="text-gray-600 mb-8">Gerencie quartos e reservas do sistema.</p>
+
+    <?php if ($flash): ?>
+      <div class="alert alert-<?= $flash['tipo'] === 'sucesso' ? 'success' : 'error' ?> mb-6" role="status">
+        <span><?= e($flash['mensagem']) ?></span>
+      </div>
+    <?php endif; ?>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
+        <p class="text-sm text-gray-500">Quartos ativos</p>
+        <p class="text-3xl font-bold text-gray-900 mt-1"><?= $quartosAtivos ?></p>
+      </div>
+      <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
+        <p class="text-sm text-gray-500">Quartos inativos</p>
+        <p class="text-3xl font-bold text-gray-900 mt-1"><?= $quartosInativos ?></p>
+      </div>
+      <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
+        <p class="text-sm text-gray-500">Reservas confirmadas</p>
+        <p class="text-3xl font-bold text-gray-900 mt-1"><?= $reservasConfirmadas ?></p>
+      </div>
+      <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
+        <p class="text-sm text-gray-500">Reservas em aberto</p>
+        <p class="text-3xl font-bold text-gray-900 mt-1"><?= $reservasEmAberto ?></p>
+      </div>
+    </div>
+
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6">
       <a href="quartos.php" class="block bg-white rounded-lg border border-gray-200 shadow-sm p-6 hover:border-blue-500 hover:shadow-md transition">
         <h2 class="text-xl font-semibold text-gray-900 mb-2">Gerenciar quartos</h2>
