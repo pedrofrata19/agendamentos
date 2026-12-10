@@ -1,3 +1,14 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/auth.php';
+
+exigir_login();
+
+$usuario = usuario_atual();
+$flash = obter_flash();
+?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>

@@ -1,3 +1,14 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/auth.php';
+
+exigir_login();
+
+$usuario = usuario_atual();
+$flash = obter_flash();
+?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -18,7 +29,7 @@
           <a href="index.php" class="text-xl font-bold text-gray-900 no-underline" aria-label="HotelReserva - Ir para a página inicial"><span class="text-blue-600">Hotel</span>Reserva</a>
         </div>
         <div class="navbar-end gap-2 hidden md:flex items-center">
-          <span class="text-sm text-gray-600">Olá, Maria</span>
+          <span class="text-sm text-gray-600">Olá, <?= e($usuario['nome']) ?></span>
           <a href="index.php" class="text-gray-700 hover:text-blue-600">Buscar</a>
           <a href="minhas-reservas.php" class="text-blue-600 font-medium" aria-current="page">Minhas reservas</a>
           <a href="logout.php" class="btn btn-sm btn-outline btn-primary">Sair</a>

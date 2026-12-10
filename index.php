@@ -1,3 +1,11 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/includes/auth.php';
+
+$usuario = usuario_atual();
+$flash = obter_flash();
+?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -26,8 +34,20 @@
           <!-- Desktop links -->
           <div class="hidden md:flex items-center gap-4">
             <a href="index.php" class="text-blue-600 font-medium" aria-current="page">Buscar</a>
-            <a href="login.php" class="btn btn-sm btn-outline btn-primary">Entrar</a>
-            <a href="cadastro.php" class="btn btn-sm btn-primary text-white">Criar conta</a>
+            <?php if ($usuario): ?>
+              <span class="text-sm text-gray-600">Olá, <?= e($usuario['nome']) ?></span>
+              <?php if ($usuario['perfil'] === 'admin'): ?>
+                <a href="admin/index.php" class="text-gray-700 hover:text-blue-600">Painel</a>
+                <a href="admin/quartos.php" class="text-gray-700 hover:text-blue-600">Quartos</a>
+                <a href="admin/reservas.php" class="text-gray-700 hover:text-blue-600">Reservas</a>
+              <?php else: ?>
+                <a href="minhas-reservas.php" class="text-gray-700 hover:text-blue-600">Minhas reservas</a>
+              <?php endif; ?>
+              <a href="logout.php" class="btn btn-sm btn-outline btn-primary">Sair</a>
+            <?php else: ?>
+              <a href="login.php" class="btn btn-sm btn-outline btn-primary">Entrar</a>
+              <a href="cadastro.php" class="btn btn-sm btn-primary text-white">Criar conta</a>
+            <?php endif; ?>
           </div>
           <!-- Mobile menu -->
           <div class="dropdown dropdown-end md:hidden">
@@ -38,8 +58,19 @@
             </button>
             <ul tabindex="0" class="dropdown-content menu bg-white rounded-box z-[10] w-56 p-2 shadow-lg border border-gray-200 mt-2">
               <li><a href="index.php" aria-current="page">Buscar</a></li>
-              <li><a href="login.php">Entrar</a></li>
-              <li><a href="cadastro.php">Criar conta</a></li>
+              <?php if ($usuario): ?>
+                <?php if ($usuario['perfil'] === 'admin'): ?>
+                  <li><a href="admin/index.php">Painel</a></li>
+                  <li><a href="admin/quartos.php">Quartos</a></li>
+                  <li><a href="admin/reservas.php">Reservas</a></li>
+                <?php else: ?>
+                  <li><a href="minhas-reservas.php">Minhas reservas</a></li>
+                <?php endif; ?>
+                <li><a href="logout.php">Sair</a></li>
+              <?php else: ?>
+                <li><a href="login.php">Entrar</a></li>
+                <li><a href="cadastro.php">Criar conta</a></li>
+              <?php endif; ?>
             </ul>
           </div>
         </div>
@@ -50,6 +81,11 @@
   <main id="conteudo-principal" class="container-hr">
     <!-- Alerts area -->
     <div class="mb-4 space-y-2" aria-live="polite" aria-atomic="true">
+      <?php if ($flash): ?>
+        <div class="alert alert-<?= $flash['tipo'] === 'sucesso' ? 'success' : 'error' ?> shadow-sm" role="status">
+          <span><?= e($flash['mensagem']) ?></span>
+        </div>
+      <?php endif; ?>
       <div class="alert alert-warning shadow-sm" role="alert" id="alert-demo" style="display:none;">
         <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
         <span id="alert-demo-text">Mensagem de alerta.</span>

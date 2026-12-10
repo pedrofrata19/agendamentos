@@ -179,7 +179,7 @@
     var login = document.getElementById('form-login');
     if (login) {
       configurarFormulario(login, {
-        email: obrigatorio('Informe seu e-mail ou usuário.'),
+        email: validarEmail,
         senha: obrigatorio('Informe sua senha.')
       });
     }
@@ -190,6 +190,21 @@
         nome: obrigatorio('Informe seu nome.'),
         email: validarEmail,
         senha: obrigatorio('Informe sua senha.'),
+        confirmar_senha: validarConfirmacaoSenha
+      });
+    }
+
+    var recuperar = document.getElementById('form-recuperar');
+    if (recuperar) {
+      configurarFormulario(recuperar, {
+        email: validarEmail
+      });
+    }
+
+    var redefinir = document.getElementById('form-redefinir');
+    if (redefinir) {
+      configurarFormulario(redefinir, {
+        senha: obrigatorio('Informe sua nova senha.'),
         confirmar_senha: validarConfirmacaoSenha
       });
     }
